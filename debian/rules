@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+
+export PYBUILD_NAME = iteglow
+export PYBUILD_TEST_PYTEST = 1
+
+# dh_installudev installs debian/iteglow.udev at its default priority 60,
+# which is required: uaccess tags must be set before 73-seat-late.rules.
+
+%:
+	dh $@ --with python3 --buildsystem=pybuild

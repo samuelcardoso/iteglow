@@ -1,0 +1,34 @@
+Source: iteglow
+Section: utils
+Priority: optional
+Maintainer: Jean Elsner <jean.elsner@tum.de>
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               python3-all,
+               python3-hatchling,
+               pybuild-plugin-pyproject,
+               python3-pytest <!nocheck>,
+Standards-Version: 4.7.0
+Homepage: https://github.com/JeanElsner/iteglow
+Rules-Requires-Root: no
+
+Package: iteglow
+Architecture: all
+Depends: ${python3:Depends}, ${misc:Depends}
+Recommends: python3-gi, gir1.2-gtk-4.0
+Suggests: tuxedo-drivers
+Description: RGB control for ITE keyboard backlights and lightbars
+ Userspace control for the RGB keyboard backlight (ITE 8291, USB 048d:600b)
+ and lightbar (ITE 8233, USB 048d:7001) found in Tongfang/Uniwill barebone
+ laptops (sold as Captiva and rebadged by XMG, Eluktronics, Monster,
+ Mechrevo, Machenike and others).
+ .
+ Talks to the controllers over hidraw and exposes hardware modes, colours,
+ palettes, speed, direction and brightness -- including lightbar effects the
+ kernel driver does not expose. Ships a pure-Python CLI, an optional GTK4
+ control panel (install the recommended PyGObject packages), a diagnostic
+ `iteglow doctor` command, and a udev rule granting console users device
+ access without root.
+ .
+ Requires the tuxedo-drivers kernel modules (ite_8291 / ite_8291_lb) from
+ TUXEDO Computers' repository to bind the devices and create the LED nodes.

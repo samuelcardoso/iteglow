@@ -1,0 +1,3 @@
+data/iteglow.desktop usr/share/applications
+data/iteglow-restore.service usr/lib/systemd/system
+data/org.iteglow.policy usr/share/polkit-1/actions

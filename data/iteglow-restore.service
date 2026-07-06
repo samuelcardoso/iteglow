@@ -1,0 +1,14 @@
+[Unit]
+Description=Restore pinned iteglow LED state (boot and resume)
+# Resume: the ITE controllers lose their state during suspend and the kernel
+# driver cannot restore the 0x7001 lightbar (tuxedo-drivers issue #371), so
+# this unit re-enables the controller and re-applies the pinned state.
+# Boot: overrides whatever state UEFI/Windows left the controllers in.
+After=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/iteglow restore --system
+
+[Install]
+WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

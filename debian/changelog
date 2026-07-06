@@ -1,0 +1,52 @@
+iteglow (0.3.2) unstable; urgency=medium
+
+  * Keyboard effect readback now includes the direction byte; the GUI
+    direction dropdown initialises from the device.
+  * docs/protocol.md: complete query map from the 0x80-0xFF two-state sweep
+    (0x94 = last-written palette slot only; lightbar has no state readback).
+
+ -- Jean Elsner <jean.elsner@tum.de>  Mon, 06 Jul 2026 03:40:00 +0200
+
+iteglow (0.3.1) unstable; urgency=medium
+
+  * CLI: `set keyboard <mode>` no longer crashes when --direction is omitted
+    (the old default "forward" only exists in the lightbar's table).
+  * CLI: direction/colour errors print a message instead of a traceback.
+  * GUI: re-launching no longer opens a second (broken) window; the existing
+    window is presented instead.
+
+ -- Jean Elsner <jean.elsner@tum.de>  Mon, 06 Jul 2026 01:55:00 +0200
+
+iteglow (0.3.0) unstable; urgency=medium
+
+  * GUI panels prefill from the user's saved state (colours, palette, and all
+    lightbar settings have no firmware readback); keyboard readback still
+    overrides where the device reports ground truth.
+  * New "Pin for boot & resume" button in the GUI: elevates via polkit
+    (pkexec) with the desktop's native authentication dialog; ships a polkit
+    policy (org.iteglow.pin). `iteglow pin` now also recognises PKEXEC_UID.
+
+ -- Jean Elsner <jean.elsner@tum.de>  Mon, 06 Jul 2026 01:35:00 +0200
+
+iteglow (0.2.0) unstable; urgency=medium
+
+  * GUI: fix crash from signals firing during panel construction; panels no
+    longer apply a default state to the hardware on launch.
+  * State readback: doctor shows firmware versions; the GUI keyboard tab now
+    initialises from the device's actual state (QUERY_EFFECT 0x88).
+  * Persistence: set/off/GUI record the last state; new `restore` and `pin`
+    commands; iteglow-restore.service re-applies the pinned state on boot and
+    resume (works around tuxedo-drivers issue #371 for the 0x7001 lightbar).
+  * New keyboard mode: reactive (0x04). True lightbar power on/off sequences.
+  * udev rule moved to priority 60: uaccess tags must be set before
+    73-seat-late.rules or the ACL is never applied (99- silently did nothing).
+
+ -- Jean Elsner <jean.elsner@tum.de>  Mon, 06 Jul 2026 01:10:00 +0200
+
+iteglow (0.1.0) unstable; urgency=medium
+
+  * Initial release: CLI + optional GTK4 GUI for ITE 8291 keyboard
+    backlight (048d:600b) and ITE 8233 lightbar (048d:7001).
+  * Ships udev rule (uaccess) and desktop entry.
+
+ -- Jean Elsner <jean.elsner@tum.de>  Mon, 06 Jul 2026 00:48:33 +0200

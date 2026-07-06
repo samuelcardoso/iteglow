@@ -1,0 +1,13 @@
+# Grant the logged-in user access to the ITE keyboard + lightbar hidraw nodes
+# so iteglow can run without sudo.
+#
+# NOTE: the priority must sort BEFORE 73-seat-late.rules -- that is where
+# systemd-logind applies the ACL for devices tagged "uaccess". A higher number
+# (e.g. 99-) adds the tag after 73 has run and silently does nothing.
+#
+# Install:
+#   sudo install -m 644 60-iteglow.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw
+
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="600b", TAG+="uaccess"
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="7001", TAG+="uaccess"

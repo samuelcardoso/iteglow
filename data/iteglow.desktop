@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=iteglow
+GenericName=RGB Control
+Comment=Control the RGB keyboard backlight and lightbar
+Exec=iteglow gui
+Icon=preferences-desktop-keyboard
+Terminal=false
+Categories=Utility;Settings;HardwareSettings;
+Keywords=rgb;led;keyboard;lightbar;backlight;
