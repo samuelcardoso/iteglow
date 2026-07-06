@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            debhelper dh-python python3-all python3-hatchling \
+            build-essential debhelper dh-python python3-all python3-hatchling \
             pybuild-plugin-pyproject python3-pytest lintian
       - name: Check version consistency (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
