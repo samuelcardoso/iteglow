@@ -1,12 +1,17 @@
 #!/bin/sh
 set -e
 
+if [ "$1" = "configure" ]; then
+    systemd-sysusers /usr/lib/sysusers.d/iteglow-hid.conf
+fi
+
 # The uaccess ACL is only applied on a udev event; internal USB devices never
 # re-plug, so trigger the hidraw subsystem once so the rule takes effect
 # immediately instead of after a reboot.
 if [ "$1" = "configure" ] && [ -d /run/udev ]; then
     udevadm control --reload-rules || true
     udevadm trigger --subsystem-match=hidraw || true
+    udevadm settle --timeout=10 || true
 fi
 
 #DEBHELPER#

@@ -1,14 +1,14 @@
 """Locate and talk to the ITE RGB hidraw devices.
 
-Devices are found via their kernel LED node (created by tuxedo-drivers), which
-points at the owning HID device and thus its ``hidraw`` node. This is more
-robust than guessing ``/dev/hidrawN`` numbers, which are not stable.
+Devices are found via their kernel LED node or by their exact USB HID ID
+when the standard Linux HID driver is in use.
 """
 from __future__ import annotations
 
 import fcntl
 import os
 import time
+from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
 
 from . import protocol
@@ -38,13 +38,27 @@ _REPLY_LEN = 9
 
 
 def hidraw_for_led(led_name: str) -> Optional[str]:
-    """Return ``/dev/hidrawN`` backing the given LED node, or ``None``."""
-    base = f"/sys/class/leds/{led_name}/device/hidraw"
-    try:
-        nodes = os.listdir(base)
-    except OSError:
-        return None
-    return f"/dev/{nodes[0]}" if nodes else None
+    """Find the LED's hidraw interface, including devices using hid-generic."""
+    base = Path("/sys/class/leds") / led_name / "device/hidraw"
+    for node in base.glob("hidraw*"):
+        return f"/dev/{node.name}"
+
+    for led, usb_id, _label in KNOWN:
+        if led != led_name:
+            continue
+        vendor, product = usb_id.upper().split(":")
+        expected = f"HID_ID=0003:0000{vendor}:0000{product}"
+        matches = []
+        for node in Path("/sys/class/hidraw").glob("hidraw*"):
+            try:
+                fields = (node / "device/uevent").read_text().splitlines()
+            except OSError:
+                continue
+            if expected in fields:
+                matches.append(node)
+        if len(matches) == 1:
+            return f"/dev/{matches[0].name}"
+    return None
 
 
 class HidLed:

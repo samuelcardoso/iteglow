@@ -1,3 +1,26 @@
+iteglow (0.3.2+avell3) unstable; urgency=medium
+
+  * Adjust and restore keyboard and lightbar brightness independently
+    from the tray, including changes made while either light is off.
+
+ -- Avell local build <local@localhost>  Mon, 07 Dec 2026 20:02:00 -0300
+
+iteglow (0.3.2+avell2) unstable; urgency=medium
+
+  * Save keyboard and lightbar power and colour choices independently.
+  * Restore the tray settings before login and after sleep on Samuel's
+    Avell STORM 590 using its two HID controllers and its existing unit.
+
+ -- Avell local build <local@localhost>  Mon, 07 Dec 2026 19:44:00 -0300
+
+iteglow (0.3.2+avell1) unstable; urgency=medium
+
+  * Detect the Avell STORM 590 keyboard and lightbar by USB HID ID when
+    the Linux hid-generic driver is in use.
+  * Report TUXEDO modules as optional in the diagnostic and package description.
+
+ -- Avell local build <local@localhost>  Mon, 07 Dec 2026 19:26:00 -0300
+
 iteglow (0.3.2) unstable; urgency=medium
 
   * Keyboard effect readback now includes the direction byte; the GUI

@@ -1,0 +1,193 @@
+#!/usr/bin/python3
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("AyatanaAppIndicator3", "0.1")
+from gi.repository import AyatanaAppIndicator3 as AppIndicator
+from gi.repository import Gdk, Gio, GLib, Gtk
+
+from iteglow import tray_state
+
+
+DEVICE_NAMES = {"keyboard": "Teclado", "lightbar": "Barra de LED"}
+
+
+class Tray(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="local.iteglow.Tray")
+        self.indicator = None
+        self.color_dialogs = {}
+        self.brightness_dialogs = {}
+
+    def do_activate(self):
+        if self.indicator is not None:
+            return
+        self.hold()
+        self.indicator = AppIndicator.Indicator.new(
+            "iteglow", "input-keyboard-symbolic", AppIndicator.IndicatorCategory.HARDWARE
+        )
+        self.indicator.set_title("iteglow · RGB do notebook")
+        menu = Gtk.Menu()
+        self.add_power_actions(menu, tuple(DEVICE_NAMES), " tudo")
+        menu.append(Gtk.SeparatorMenuItem())
+        for label, title in DEVICE_NAMES.items():
+            item = Gtk.MenuItem(label=title)
+            submenu = Gtk.Menu()
+            self.add_power_actions(submenu, (label,))
+            submenu.append(self.brightness_menu(label))
+            color = Gtk.MenuItem(label="Escolher cor…")
+            color.connect("activate", self.choose_color, label)
+            submenu.append(color)
+            item.set_submenu(submenu)
+            menu.append(item)
+        menu.append(Gtk.SeparatorMenuItem())
+        panel = Gtk.MenuItem(label="Abrir painel RGB")
+        panel.connect("activate", self.open_panel)
+        menu.append(panel)
+        menu.append(Gtk.SeparatorMenuItem())
+        stop = Gtk.MenuItem(label="Sair do indicador")
+        stop.connect("activate", lambda item: self.quit())
+        menu.append(stop)
+        menu.show_all()
+        self.indicator.set_menu(menu)
+        self.indicator.set_secondary_activate_target(panel)
+        self.indicator.set_status(AppIndicator.IndicatorStatus.ACTIVE)
+
+    def add_power_actions(self, menu, targets, suffix=""):
+        for title, enabled in (("Ligar", True), ("Desligar", False)):
+            item = Gtk.MenuItem(label=title + suffix)
+            item.connect("activate", self.set_power, targets, enabled)
+            menu.append(item)
+
+    def set_power(self, item, targets, enabled):
+        failures = []
+        for label in targets:
+            try:
+                tray_state.set_power(label, enabled)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                failures.append(f"{DEVICE_NAMES[label]} — {error}")
+        if failures:
+            notice = Gio.Notification.new("Falha ao ajustar a iluminação RGB")
+            notice.set_body("\n".join(failures))
+            self.send_notification("rgb-power", notice)
+
+    def brightness_menu(self, label):
+        item = Gtk.MenuItem(label="Brilho")
+        submenu = Gtk.Menu()
+        for title, delta in (("Aumentar 10 pontos", 10), ("Diminuir 10 pontos", -10)):
+            action = Gtk.MenuItem(label=title)
+            action.connect("activate", self.change_brightness, label, delta)
+            submenu.append(action)
+        adjust = Gtk.MenuItem(label="Ajustar…")
+        adjust.connect("activate", self.choose_brightness, label)
+        submenu.append(adjust)
+        item.set_submenu(submenu)
+        return item
+
+    def change_brightness(self, item, label, delta):
+        try:
+            tray_state.change_brightness(label, delta)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            self.brightness_error(label, error)
+
+    def choose_brightness(self, item, label):
+        if label in self.brightness_dialogs:
+            self.brightness_dialogs[label].present()
+            return
+        try:
+            percent = tray_state.get_brightness(label)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            self.brightness_error(label, error)
+            return
+        title = f"Brilho · {DEVICE_NAMES[label]}"
+        dialog = Gtk.Dialog(title=title, application=self)
+        dialog.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Aplicar", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        step = 2 if label == "keyboard" else 1
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, step)
+        scale.set_increments(step, 10)
+        scale.set_digits(0)
+        scale.set_round_digits(0)
+        scale.set_value(percent)
+        scale.get_accessible().set_name(f"{title} (%)")
+        scale.connect("format-value", lambda widget, value: f"{value:.0f}%")
+        scale.connect("value-changed", self.snap_brightness, step)
+        content = dialog.get_content_area()
+        content.set_border_width(14)
+        content.pack_start(scale, True, True, 0)
+        dialog.set_default_size(300, -1)
+        dialog.connect("response", self.brightness_response, label, scale)
+        dialog.connect("destroy", lambda window: self.brightness_dialogs.pop(label, None))
+        self.brightness_dialogs[label] = dialog
+        dialog.show_all()
+        scale.grab_focus()
+        dialog.present()
+
+    def snap_brightness(self, scale, step):
+        value = scale.get_value()
+        snapped = step * int(value / step + 0.5)
+        if value != snapped:
+            scale.set_value(snapped)
+
+    def brightness_response(self, dialog, response, label, scale):
+        if response == Gtk.ResponseType.OK:
+            try:
+                tray_state.set_brightness(label, int(scale.get_value()))
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                self.brightness_error(label, error)
+                return
+        dialog.destroy()
+
+    def brightness_error(self, label, error):
+        notice = Gio.Notification.new("Falha ao ajustar o brilho")
+        notice.set_body(f"{DEVICE_NAMES[label]} — {error}")
+        self.send_notification("rgb-brightness", notice)
+
+    def choose_color(self, item, label):
+        if label in self.color_dialogs:
+            self.color_dialogs[label].present()
+            return
+        try:
+            red, green, blue = tray_state.get_color(label)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            self.color_error(label, error)
+            return
+        dialog = Gtk.ColorChooserDialog(title=f"Escolher cor · {DEVICE_NAMES[label]}")
+        dialog.set_application(self)
+        dialog.set_use_alpha(False)
+        dialog.set_rgba(Gdk.RGBA(red / 255, green / 255, blue / 255, 1))
+        dialog.set_property("show-editor", True)
+        dialog.get_widget_for_response(Gtk.ResponseType.OK).set_label("Aplicar")
+        dialog.get_widget_for_response(Gtk.ResponseType.CANCEL).set_label("Cancelar")
+        dialog.connect("response", self.color_response, label)
+        dialog.connect("destroy", lambda window: self.color_dialogs.pop(label, None))
+        self.color_dialogs[label] = dialog
+        dialog.present()
+
+    def color_response(self, dialog, response, label):
+        if response == Gtk.ResponseType.OK:
+            color = dialog.get_rgba()
+            rgb = tuple(round(channel * 255) for channel in (color.red, color.green, color.blue))
+            try:
+                tray_state.set_color(label, rgb)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                self.color_error(label, error)
+                return
+        dialog.destroy()
+
+    def color_error(self, label, error):
+        notice = Gio.Notification.new("Falha ao escolher a cor")
+        notice.set_body(f"{DEVICE_NAMES[label]} — {error}")
+        self.send_notification("rgb-color", notice)
+
+    def open_panel(self, item):
+        try:
+            Gio.DesktopAppInfo.new("iteglow.desktop").launch([], None)
+        except GLib.Error as error:
+            notice = Gio.Notification.new("Falha ao abrir o painel RGB")
+            notice.set_body(error.message)
+            self.send_notification("open-panel", notice)
+
+
+if __name__ == "__main__":
+    raise SystemExit(Tray().run(None))

@@ -1,0 +1,3 @@
+# The restore service accesses these controllers even before a user logs in.
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="600b", GROUP="iteglow-hid", MODE="0660"
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="7001", GROUP="iteglow-hid", MODE="0660"

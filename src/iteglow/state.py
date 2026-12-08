@@ -9,12 +9,25 @@ dual-boot, and only the keyboard supports (partial) state readback.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+import fcntl
 import json
 import os
 import pwd
 from typing import Optional
 
 SYSTEM_STATE_PATH = "/var/lib/iteglow/state.json"
+
+
+@contextmanager
+def directory_lock(directory):
+    """Serialize a read/modify/write even when the JSON file is replaced."""
+    fd = os.open(directory, os.O_DIRECTORY | os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
 
 
 def user_state_path(user: Optional[str] = None) -> str:
@@ -51,8 +64,11 @@ def save(label: str, params: dict) -> None:
         targets.append(SYSTEM_STATE_PATH)
     for path in targets:
         try:
-            data = load(path)
-            data[label] = params
-            write(path, data)
+            directory = os.path.dirname(path)
+            os.makedirs(directory, exist_ok=True)
+            with directory_lock(directory):
+                data = load(path)
+                data[label] = params
+                write(path, data)
         except OSError:
             pass

@@ -45,7 +45,7 @@ def cmd_doctor(_args) -> int:
     except OSError:
         pass
     for m in ("ite_8291", "ite_8291_lb"):
-        print(f"  module {m:12s}: {'loaded' if m in mods else 'NOT loaded'}")
+        print(f"  optional module {m:12s}: {'loaded' if m in mods.split() else 'not loaded'}")
     print()
     ok = True
     for led, usb, label in devices.KNOWN:
@@ -74,7 +74,7 @@ def cmd_doctor(_args) -> int:
         ok = ok and access
     if not ok:
         print("\nFixes:")
-        print("  * modules NOT loaded   -> install tuxedo-drivers (see README)")
+        print("  * device not found     -> check USB IDs with lsusb -d 048d:")
         print("  * NO ACCESS            -> sudo install -m644 data/60-iteglow.rules "
               "/etc/udev/rules.d/ && sudo udevadm control --reload && reboot")
     return 0 if ok else 1

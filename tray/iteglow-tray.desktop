@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=iteglow — indicador de RGB
+Comment=Abrir os controles de iluminação do notebook
+Exec="/home/samuel/.local/bin/iteglow-tray"
+Terminal=false
+Icon=input-keyboard-symbolic

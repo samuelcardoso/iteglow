@@ -1,3 +1,6 @@
 data/iteglow.desktop usr/share/applications
 data/iteglow-restore.service usr/lib/systemd/system
+data/avell/10-avell-tray.conf usr/lib/systemd/system/iteglow-restore.service.d
+data/avell/61-iteglow-avell.rules usr/lib/udev/rules.d
+data/avell/iteglow-hid.conf usr/lib/sysusers.d
 data/org.iteglow.policy usr/share/polkit-1/actions

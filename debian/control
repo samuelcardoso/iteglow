@@ -14,7 +14,7 @@ Rules-Requires-Root: no
 
 Package: iteglow
 Architecture: all
-Depends: ${python3:Depends}, ${misc:Depends}
+Depends: ${python3:Depends}, ${misc:Depends}, systemd
 Recommends: python3-gi, gir1.2-gtk-4.0
 Suggests: tuxedo-drivers
 Description: RGB control for ITE keyboard backlights and lightbars
@@ -30,5 +30,7 @@ Description: RGB control for ITE keyboard backlights and lightbars
  `iteglow doctor` command, and a udev rule granting console users device
  access without root.
  .
- Requires the tuxedo-drivers kernel modules (ite_8291 / ite_8291_lb) from
- TUXEDO Computers' repository to bind the devices and create the LED nodes.
+ This local build also finds both supported USB IDs through hid-generic.
+ Boot and resume restore saved power and colour choices. The restore
+ service runs as the local user samuel with the iteglow-hid group. Two
+ device access rules match the Avell keyboard and lightbar.
